@@ -4,6 +4,9 @@ This document describes the REST API endpoints for the Roadmap Planner applicati
 
 ## Recent Changes
 
+**Epic board:**
+- **New endpoint** `GET /api/epic-board`: a read-only epic kanban with each epic's child issues and progress. Columns can follow a Jira board (`jira.epic_boards`).
+
 **Version 1.2.0 Updates:**
 - **API Cleanup**: Removed unused endpoints `/api/roadmap`, `/api/pillars`, `/api/pillars/:id/milestones`, and `/api/milestones/:id/epics`
 - **Streamlined Architecture**: Frontend now uses optimized filtering APIs for better performance
@@ -191,6 +194,73 @@ Get epics with optional filtering.
       "milestone_id": "456",
       "status": "To Do",
       "priority": "High"
+    }
+  ]
+}
+```
+
+#### GET /api/epic-board
+
+Read-only epic kanban for the session's project (the `X-Jira-Project` header):
+epics in columns by epic status, each with the issues linked to it through
+**Epic Link**. It only reads from Jira.
+
+**Query Parameters:**
+- `board_id` (optional): Jira board whose column configuration to copy. It
+  overrides `jira.epic_boards` for this request; `0` gives one column per Epic
+  workflow status.
+- `done_days` (optional): keep resolved epics only if they were resolved in the
+  last N days. Overrides `jira.epic_board_done_days` (default `90`); `0` keeps
+  every resolved epic. Open epics are always included.
+
+**Behavior:**
+- Columns come from the board's column config (`rest/agile/1.0/board/{id}/configuration`).
+  Board columns without statuses (the Kanban "Backlog" placeholder) are skipped.
+  Without a board, there is one column per Epic workflow status.
+- Epics in a cancelled status (`Cancelled`, `已取消`) are left out; the order is
+  Jira Rank.
+- `milestone_keys` comes from "epic **Blocks** milestone" links;
+  `pillar_keys` is the parents of those milestones. Closed milestones are kept,
+  with `closed: true`.
+- Child issues are all issues whose Epic Link points at the epic, in any project.
+  Cancelled children are counted in `progress.cancelled` and left out of
+  `issues` and `progress.total`. The other children count as `done`,
+  `in_progress` or `todo` by status category.
+- `progress_text` is the raw "Epic progress" field (`jira.epic_progress_field`),
+  for comparison. That field counts resolutions, so it can differ from `progress`
+  when an issue is in a done status without a resolution.
+- An epic whose status no column maps has `column_id: ""`; the UI shows it in an
+  extra "Other" column.
+
+**Response:**
+```json
+{
+  "project": "AGENT",
+  "board_id": 1399,
+  "board_name": "AGENT epic board",
+  "columns": [
+    { "id": "col-1", "name": "Backlog (ranked)", "status_ids": ["10400"], "statuses": ["待处理"] },
+    { "id": "col-2", "name": "Shaping", "status_ids": ["12200", "12201"], "statuses": ["调研中", "调研完成"] }
+  ],
+  "pillars": [{ "id": "10001", "key": "AGENT-1", "name": "Agent Lifecycle" }],
+  "milestones": [
+    { "id": "10580", "key": "AGENT-580", "name": "Agent work beyond one-shot tasks", "quarter": "2027Q1",
+      "pillar_key": "AGENT-1", "status": "Backlog", "closed": false }
+  ],
+  "fix_versions": ["AGP-v0.1.0", "AGP-v0.2.0", "AGP-v0.3.0"],
+  "epics": [
+    {
+      "id": "10627", "key": "AGENT-627", "name": "Agent platform MVP phase 2",
+      "status": "待处理", "status_id": "10400", "status_category": "new", "column_id": "col-1",
+      "priority": "L1 - High", "assignee": { "name": "daniel", "display_name": "Daniel" },
+      "fix_versions": [], "milestone_keys": ["AGENT-580"], "pillar_keys": ["AGENT-1"],
+      "progress_text": "23/76 done (30%)",
+      "progress": { "done": 28, "in_progress": 20, "todo": 27, "cancelled": 4, "total": 75 },
+      "issues": [
+        { "id": "10702", "key": "AGENT-702", "name": "Pooled sessions", "type": "Story",
+          "status": "Developing", "status_category": "indeterminate", "priority": "L2 - Medium",
+          "assignee": { "name": "qing", "display_name": "Qing" } }
+      ]
     }
   ]
 }
