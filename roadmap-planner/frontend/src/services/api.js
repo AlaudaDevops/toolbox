@@ -118,6 +118,19 @@ export const roadmapAPI = {
     return response.data;
   },
 
+  // Read-only epic kanban: columns by epic status, epics with their issues.
+  // boardId overrides the server's jira.epic_boards mapping; omit it to use
+  // the configured board for the session's project.
+  getEpicBoard: async (boardId) => {
+    const params = new URLSearchParams();
+    if (boardId !== undefined && boardId !== null && boardId !== '') {
+      params.append('board_id', boardId);
+    }
+    const query = params.toString();
+    const response = await api.get(`/api/epic-board${query ? `?${query}` : ''}`);
+    return response.data;
+  },
+
   createMilestone: async (milestoneData) => {
     const response = await api.post('/api/milestones', milestoneData);
     return response.data;

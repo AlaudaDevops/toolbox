@@ -73,6 +73,9 @@ func NewRouter(cfg *config.Config) *gin.Engine {
 			protected.GET("/milestones", roadmapHandler.GetMilestones)
 			protected.GET("/epics", roadmapHandler.GetEpics)
 
+			// Read-only epic kanban: epics by status with their child issues
+			protected.GET("/epic-board", roadmapHandler.GetEpicBoard)
+
 			// Milestone routes
 			protected.POST("/milestones", roadmapHandler.CreateMilestone)
 			protected.PUT("/milestones/:id", roadmapHandler.UpdateMilestone)

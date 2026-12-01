@@ -11,6 +11,14 @@ jira:
   password: "your-api-token"  # Use API token for better security
   project: "DEVOPS"
 
+  # Epic board (read-only epic kanban). Map a project to the Jira board
+  # whose column config the view copies: "PROJECT=boardID" pairs, comma
+  # separated. Projects without an entry get one column per epic status.
+  epic_boards: ""               # e.g. "AGENT=1399"
+  epic_link_field: "customfield_10002"
+  epic_progress_field: "customfield_15400"
+  epic_board_done_days: 90      # resolved epics stay this long; 0 = forever
+
   # Team-analytics Jira ingestion. Independent of metrics.enabled —
   # this drives the issue_snapshots table and the Team dashboard.
   # Requires storage.enabled = true.

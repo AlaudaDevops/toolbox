@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
 import KanbanBoard from './components/KanbanBoard';
+import EpicBoard from './components/EpicBoard';
 import MetricsDashboard from './components/MetricsDashboard';
 import TeamAnalytics from './components/TeamAnalytics';
 import LoginModal from './components/modals/LoginModal';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { RoadmapProvider } from './hooks/useRoadmap';
-import { LogOut, LayoutGrid, Activity, Users, Sun, Moon, BookOpen, Layers } from 'lucide-react';
+import { LogOut, LayoutGrid, Columns3, Activity, Users, Sun, Moon, BookOpen, Layers } from 'lucide-react';
 import './App.css';
 
 const THEME_KEY = 'roadmap-planner-theme';   // 'platform' | 'atlas'
@@ -153,6 +154,14 @@ function AppContent() {
             </button>
             <button
               type="button"
+              className={`app-nav__item ${currentView === 'epics' ? 'is-active' : ''}`}
+              onClick={() => setCurrentView('epics')}
+            >
+              <Columns3 size={14} strokeWidth={1.75} />
+              <span>Epics</span>
+            </button>
+            <button
+              type="button"
               className={`app-nav__item ${currentView === 'metrics' ? 'is-active' : ''}`}
               onClick={() => setCurrentView('metrics')}
             >
@@ -204,6 +213,7 @@ function AppContent() {
 
         <main className="app-main">
           {currentView === 'roadmap' && <KanbanBoard />}
+          {currentView === 'epics'   && <EpicBoard />}
           {currentView === 'metrics' && <MetricsDashboard />}
           {currentView === 'team'    && <TeamAnalytics />}
         </main>

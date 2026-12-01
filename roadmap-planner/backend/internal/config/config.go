@@ -19,6 +19,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/viper"
@@ -246,6 +247,38 @@ type Jira struct {
 	BackfillDays     int      `mapstructure:"backfill_days"`      // first-run window; 0 = inherit storage.backfill_days
 	StoryPointsField string   `mapstructure:"story_points_field"` // optional Jira customfield id
 	SprintField      string   `mapstructure:"sprint_field"`       // optional Jira customfield id
+
+	// EpicBoards maps a project to the Jira board whose column config the
+	// epic board view copies, as "PROJECT=boardID" pairs separated by
+	// commas, e.g. "AGENT=1399". Projects without an entry get one column
+	// per Epic workflow status.
+	EpicBoards string `mapstructure:"epic_boards"`
+	// EpicLinkField is the custom field id of "Epic Link" (default customfield_10002).
+	EpicLinkField string `mapstructure:"epic_link_field"`
+	// EpicProgressField is an optional text field shown on epic cards
+	// next to the computed progress (default customfield_15400).
+	EpicProgressField string `mapstructure:"epic_progress_field"`
+	// EpicBoardDoneDays keeps resolved epics on the epic board only when
+	// they were resolved in the last N days (default 90). 0 keeps them all.
+	EpicBoardDoneDays int `mapstructure:"epic_board_done_days"`
+}
+
+// EpicBoardID returns the Jira board configured for project in EpicBoards,
+// or 0 when there is none. Project keys match case-insensitively; malformed
+// pairs are skipped.
+func (j Jira) EpicBoardID(project string) int {
+	for _, pair := range strings.Split(j.EpicBoards, ",") {
+		key, value, ok := strings.Cut(strings.TrimSpace(pair), "=")
+		if !ok || !strings.EqualFold(strings.TrimSpace(key), project) {
+			continue
+		}
+		id, err := strconv.Atoi(strings.TrimSpace(value))
+		if err != nil || id <= 0 {
+			continue
+		}
+		return id
+	}
+	return 0
 }
 
 // Server represents server configuration settings
@@ -406,6 +439,10 @@ func Load() (*Config, error) {
 	viper.SetDefault("jira.backfill_days", 0)
 	viper.SetDefault("jira.story_points_field", "")
 	viper.SetDefault("jira.sprint_field", "")
+	viper.SetDefault("jira.epic_boards", "")
+	viper.SetDefault("jira.epic_link_field", "customfield_10002")
+	viper.SetDefault("jira.epic_progress_field", "customfield_15400")
+	viper.SetDefault("jira.epic_board_done_days", 90)
 	viper.SetDefault("cache.ttl", "5m")
 	viper.SetDefault("cache.refresh_interval", "1m")
 
@@ -458,6 +495,10 @@ func Load() (*Config, error) {
 	_ = viper.BindEnv("jira.backfill_days", "JIRA_BACKFILL_DAYS")
 	_ = viper.BindEnv("jira.story_points_field", "JIRA_STORY_POINTS_FIELD")
 	_ = viper.BindEnv("jira.sprint_field", "JIRA_SPRINT_FIELD")
+	_ = viper.BindEnv("jira.epic_boards", "JIRA_EPIC_BOARDS")
+	_ = viper.BindEnv("jira.epic_link_field", "JIRA_EPIC_LINK_FIELD")
+	_ = viper.BindEnv("jira.epic_progress_field", "JIRA_EPIC_PROGRESS_FIELD")
+	_ = viper.BindEnv("jira.epic_board_done_days", "JIRA_EPIC_BOARD_DONE_DAYS")
 	_ = viper.BindEnv("server.static_files_path", "STATIC_FILES_PATH")
 	_ = viper.BindEnv("server.port", "SERVER_PORT")
 	_ = viper.BindEnv("debug", "DEBUG")

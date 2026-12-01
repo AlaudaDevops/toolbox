@@ -9,6 +9,11 @@ A web-based Kanban application for managing product roadmaps using direct Jira i
 - **Milestone Management**: Create and manage milestones within quarters
 - **Epic Management**: Create epics and link them to milestones
 - **Drag & Drop**: Move epics between milestones easily
+- **Epic Board** *(read-only)*: epics in columns by epic status, like a Jira
+  Kanban board, where each card expands to list its issues (key, summary,
+  status, assignee) with a done-versus-active progress bar. Filter by pillar,
+  milestone and fix version. Columns can copy a Jira board's column config
+  (`jira.epic_boards`, for example `AGENT=1399`).
 - **Component Versioning**: Filter and manage component versions
 - **Team Analytics** *(opt-in, see [docs/team-analytics/PROPOSAL.md](docs/team-analytics/PROPOSAL.md))*:
   durable history of Jira issues + GitHub PRs and reviews, sliced by member,
@@ -160,6 +165,18 @@ cache:
   refresh_interval: "1m"
 ```
 
+#### Epic board
+
+| Key | Env | Default | Meaning |
+|---|---|---|---|
+| `jira.epic_boards` | `JIRA_EPIC_BOARDS` | `""` | `PROJECT=boardID` pairs, comma-separated (for example `AGENT=1399`). The epic board copies that board's columns. A project without an entry gets one column per Epic workflow status. |
+| `jira.epic_link_field` | `JIRA_EPIC_LINK_FIELD` | `customfield_10002` | Custom field id of "Epic Link" on child issues. |
+| `jira.epic_board_done_days` | `JIRA_EPIC_BOARD_DONE_DAYS` | `90` | Resolved epics stay on the board for this many days after resolution; `0` keeps them all. Keeps large projects light. |
+| `jira.epic_progress_field` | `JIRA_EPIC_PROGRESS_FIELD` | `customfield_15400` | Optional text field shown for comparison with the computed progress. |
+
+The project is the one chosen at login, so log in with project `AGENT` to see
+the Agent Platform epics.
+
 ## API Endpoints
 
 - `POST /api/auth/login` - Authenticate with Jira
@@ -170,6 +187,7 @@ cache:
 - `PUT /api/epics/:id/milestone` - Move epic to different milestone
 - `POST /api/epics` - Create new epic
 - `GET /api/components/:name/versions` - Get versions for component
+- `GET /api/epic-board` - Read-only epic kanban with each epic's issues
 
 ## Development
 
